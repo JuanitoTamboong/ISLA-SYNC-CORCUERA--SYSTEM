@@ -189,8 +189,8 @@
     z-index: 1200;
     max-width: calc(100% - 32px);
     text-align: center;
-    white-space: normal;        /* allow wrapping */
-    overflow-wrap: break-word;  /* break long words if needed */
+    white-space: normal;
+    overflow-wrap: break-word;
     word-wrap: break-word;
 }
 
@@ -331,9 +331,10 @@
     .location-section .location-info { gap: 10px; margin-bottom: 16px; }
 }
 
+/* The icon box — enlarged to better show the destination image */
 .location-info .icon {
-    width: 45px;
-    height: 45px;
+    width: 56px;
+    height: 56px;
     background: #e2e8f0;
     border-radius: 12px;
     display: flex;
@@ -342,6 +343,7 @@
     color: #2563eb;
     flex-shrink: 0;
     overflow: hidden;
+    font-size: 22px;
 }
 
 .location-image-wrapper { position: relative; }
@@ -351,11 +353,17 @@
     height: 100%;
     object-fit: cover;
     border-radius: 12px;
+    display: block;
 }
 
 @media (max-width: 480px) {
-    .location-info .icon { width: 40px; height: 40px; border-radius: 10px; }
-    .location-info .icon i { font-size: 18px; }
+    .location-info .icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        font-size: 20px;
+    }
+    .location-info .icon i { font-size: 20px; }
 }
 
 .label {

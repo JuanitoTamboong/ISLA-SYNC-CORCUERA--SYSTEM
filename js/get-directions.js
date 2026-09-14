@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const address = params.get('address') || 'Simara Island, Corcuera, Romblon, Philippines';
     const startLat = parseFloat(params.get('startLat')) || SIMARA_COORDS.lat;
     const startLng = parseFloat(params.get('startLng')) || SIMARA_COORDS.lon;
+    const image = params.get('image') || '';   // optional destination image URL
 
     destinationTitle = title;
     destinationAddress = address;
@@ -35,6 +36,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelector('.title').textContent = `Directions to ${title}`;
     document.getElementById('locationTitle').textContent = title;
     document.getElementById('locationAddress').textContent = address;
+
+    // Show destination image if one was provided, otherwise fall back to icon
+    setLocationImage(image);
 
     const initMapDelayed = function () {
         if (typeof L === 'undefined') {
@@ -48,6 +52,33 @@ document.addEventListener('DOMContentLoaded', function () {
     setupEventListeners(title);
     getUserLocation();
 });
+
+// ============ LOCATION IMAGE ============
+// Sets the destination image in the SELECTED LOCATION card.
+// If imageUrl is empty/falsy or the image fails to load, falls back to the icon.
+function setLocationImage(imageUrl) {
+    const img = document.getElementById('locationImage');
+    const icon = document.getElementById('locationIcon');
+    if (!img || !icon) return;
+
+    if (imageUrl) {
+        img.onerror = function () {
+            img.hidden = true;
+            img.removeAttribute('src');
+            icon.style.display = '';
+        };
+        img.onload = function () {
+            img.hidden = false;
+            icon.style.display = 'none';
+        };
+        img.src = imageUrl;
+        img.alt = destinationTitle;
+    } else {
+        img.hidden = true;
+        img.removeAttribute('src');
+        icon.style.display = '';
+    }
+}
 
 // ============ MAP CREATION ============
 function createMap(startLat, startLng, destLat, destLng, title) {
@@ -77,12 +108,11 @@ function createMap(startLat, startLng, destLat, destLng, title) {
     map.fitBounds([[startLat, startLng], [destLat, destLng]], { padding: [40, 40] });
 
     // 4. Tap-to-move: clicking the map moves ONLY the green pin.
-    //    Useful when GPS is inaccurate.
     map.on('click', function (e) {
         userLocation = { lat: e.latlng.lat, lon: e.latlng.lng };
         addUserMarker(userLocation.lat, userLocation.lon);
         clearRoute();
-        showToast('📍 Start point moved — tap "Confirm Location" to recalculate.');
+        showToast('📍 Start point updated. Tap Confirm to recalculate.');
     });
 }
 
@@ -210,7 +240,6 @@ function calculateRoute(startLat, startLng, endLat, endLng, title) {
 
             const route = data.features[0];
 
-            // Reject absurd detours (island crossing) — fall back to multi-leg
             const straightKm = travelContext.directDistanceKm;
             const routedKm = (route.properties.distance || 0) / 1000;
             if (straightKm > 0 && routedKm > straightKm * 8) {
@@ -308,7 +337,6 @@ function buildIslandRoute(startLat, startLng, endLat, endLng, travelContext) {
         const departurePort = { lat: 13.7565, lon: 121.0583 }; // Batangas Port
         const arrivalPort = { lat: 12.8098, lon: 122.0467 };   // Corcuera pier
 
-        // Leg 1: user → departure port
         legs.push({
             points: [
                 [startLat, startLng],
@@ -321,7 +349,6 @@ function buildIslandRoute(startLat, startLng, endLat, endLng, travelContext) {
             label: '1'
         });
 
-        // Leg 2: ferry crossing (dashed teal)
         legs.push({
             points: [
                 [departurePort.lat, departurePort.lon],
@@ -334,7 +361,6 @@ function buildIslandRoute(startLat, startLng, endLat, endLng, travelContext) {
             label: '2'
         });
 
-        // Leg 3: arrival port → destination
         legs.push({
             points: [
                 [arrivalPort.lat, arrivalPort.lon],
@@ -349,7 +375,6 @@ function buildIslandRoute(startLat, startLng, endLat, endLng, travelContext) {
         return legs;
     }
 
-    // Fallback: single dashed line
     legs.push({
         points: [[startLat, startLng], [endLat, endLng]],
         color: '#0f766e',
@@ -461,7 +486,7 @@ window.clearRoute = function () {
 
 // ============ TOAST ============
 function showToast(message, duration) {
-    duration = duration || 2500;
+    duration = duration || 1800;
     let toast = document.getElementById('mapToast');
     if (!toast) {
         toast = document.createElement('div');
@@ -479,7 +504,6 @@ function showToast(message, duration) {
 
 // ============ LOCATION MANAGEMENT ============
 // The ONLY function that moves the red destination pin.
-// Called exclusively from search-result selection.
 function updateDestination(lat, lng, title) {
     destinationCoords = { lat: lat, lon: lng };
     destinationTitle = title || 'Selected Location';
@@ -487,6 +511,9 @@ function updateDestination(lat, lng, title) {
     document.getElementById('locationTitle').textContent = destinationTitle;
     document.getElementById('locationAddress').textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
     document.querySelector('.title').textContent = `Directions to ${destinationTitle}`;
+
+    // Search results have no image — revert to icon
+    setLocationImage('');
 
     addDestinationMarker(lat, lng, destinationTitle);
     clearRoute();
@@ -632,7 +659,6 @@ function setupEventListeners(title) {
 }
 
 // ============ USER LOCATION ============
-// Moves ONLY the green pin. Never touches destinationCoords.
 function getUserLocation(callback) {
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
